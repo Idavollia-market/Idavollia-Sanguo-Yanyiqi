@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.2",
+  "phase_labels": {
+    "play": "走棋",
+    "draw_vote": "议和",
+    "over": "终局"
+  },
+  "rules_guide": {
+    "title": "三国演弈棋 · 行棋规则",
+    "sections": [
+      {
+        "heading": "开局与行动顺序",
+        "paragraphs": [
+          "三人按房间种子抽取阵营。吴（绿）据建业，在棋盘左侧先行；魏（黑）据许昌，在下方第二手；蜀（红）据成都，在上方第三手。三国各有十六子，洛阳另有汉献帝、三车一炮，共五十三子。",
+          "点选本方棋子可见合法落点，再点交点落子。棋盘下方的军情面板显示各军兵力、盟约和最新棋谱，可在此提议或回应和棋。坐标从左到右为 A 至 Q，自下往上为 1 至 17。棋盘四角是山地。免装房客可在标准牌桌查看各军棋位，先选择棋子，再从该子的合法落点中选一手并确认。选子只对自己可见。"
+        ]
+      },
+      {
+        "heading": "棋子的走法",
+        "paragraphs": [
+          "车沿直线行走，途中不能有子。炮平移时不能越子，吃子须隔恰好一枚炮架。各国自己的第一手炮不得越过本国黄线。",
+          "马走完整的日字，可以越过马腿；整个日字必须在棋盘内。相在本国境内走田字，可以越过象眼。士在本国九宫内斜走一步，主帅在九宫内直走一步。敌方将帅不可隔空照面，任何着法都须顾及本帅安全。",
+          "兵从防线上起步，可以横走或前进。出境后每次可向前后左右走一步，退回本国时仅能退至黄线。被收编的相、士、兵沿用原驻地的国境、九宫和前进方向。"
+        ]
+      },
+      {
+        "heading": "结盟、废帝与汉军",
+        "paragraphs": [
+          "三国俱在时，让本国马抵达另一国盟点，即与对方结盟。魏点 Q10、吴点 P9、蜀点 Q8。未结盟一方立即取得汉军三车一炮，盟友之间不能互吃。盟约一经确立，至一国出局才解体。",
+          "本国马也可走到 Q9 废掉汉献帝，取得汉军。其余两国若都在，则自动结盟。结盟或废帝全局只能触发一次。此前黄车炮不动且不能被吃；汉帝始终不能移动。"
+        ]
+      },
+      {
+        "heading": "应将、收编与胜负",
+        "paragraphs": [
+          "只有一方被将时，该方立即应将；同时两方被将时，维持吴、魏、蜀的常规顺序。走完后从实际走棋方继续排次。",
+          "被将方轮到走棋且没有合法应手即被将死，其余部归能直接吃帅的一方。多方参与时，以最近实际走棋且仍能直接吃帅的一方为收编者。轮到行动却无路可走、也未被将，则为困毙，撤去该方全军。余下的双方继续对弈，最后仍有主帅的一方获胜。",
+          "规则书只规定无法分胜负时和棋。本移植采用一致议和：行动方提和，其他存活方依次表态；一方拒绝就回到原行动方继续落子。已表态的玩家等待期间收起军情面板；若议和被拒，军情面板恢复，棋盘仍可继续操作。"
+        ]
+      },
+      {
+        "heading": "版本依据",
+        "paragraphs": [
+          "棋盘、棋面、人物摆位取自所提供的《三國演弈棋》TTS 存档 2406255904；走法、人物和外交规则据随附中英规则书，小菅紅整理于 2021 年 2 月 24 日。"
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "title": "三国开局阵形",
+    "images": [
+      {
+        "asset_id": "reference",
+        "alt": "三国及汉军五十三子开局摆位",
+        "caption": "吴居左、魏居下、蜀居上，洛阳在右。图为开局参考。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "component": "row"
+    },
+    {
+      "component": "sandbox_panel"
+    },
+    {
+      "component": "action_bar"
+    },
+    {
+      "component": "table_scene"
+    }
+  ],
+  "assets": {
+    "cover": "assets/cover.webp",
+    "table": "assets/table.webp",
+    "images": {
+      "reference": "assets/reference.webp",
+      "wu_king": "assets/wu_king.webp",
+      "wu_horse": "assets/wu_horse.webp",
+      "wu_elephant": "assets/wu_elephant.webp",
+      "wu_guard": "assets/wu_guard.webp",
+      "wu_pawn": "assets/wu_pawn.webp",
+      "wu_rook": "assets/wu_rook.webp",
+      "wu_cannon": "assets/wu_cannon.webp",
+      "wei_king": "assets/wei_king.webp",
+      "wei_horse": "assets/wei_horse.webp",
+      "wei_elephant": "assets/wei_elephant.webp",
+      "wei_guard": "assets/wei_guard.webp",
+      "wei_pawn": "assets/wei_pawn.webp",
+      "wei_rook": "assets/wei_rook.webp",
+      "wei_cannon": "assets/wei_cannon.webp",
+      "shu_king": "assets/shu_king.webp",
+      "shu_horse": "assets/shu_horse.webp",
+      "shu_elephant": "assets/shu_elephant.webp",
+      "shu_guard": "assets/shu_guard.webp",
+      "shu_pawn": "assets/shu_pawn.webp",
+      "shu_rook": "assets/shu_rook.webp",
+      "shu_cannon": "assets/shu_cannon.webp",
+      "han_emperor": "assets/han_emperor.webp",
+      "han_rook": "assets/han_rook.webp",
+      "han_cannon": "assets/han_cannon.webp"
+    }
+  }
+}

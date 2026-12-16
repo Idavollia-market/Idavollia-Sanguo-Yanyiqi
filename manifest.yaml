@@ -1,0 +1,37 @@
+schema_version: "1.2"
+plugin_id: sanguo_yanyiqi
+name: 三国演弈棋
+version: "0.2.0"
+engine_api_version: ">=1.0.0,<2.0.0"
+author: "AI Tabletop Engine contributors；TTS 中文版：小菅紅"
+license: "插件代码 MIT；原版棋图、棋面与规则归原权利人"
+description: "三人分执吴、魏、蜀，在十字棋盘上争夺洛阳。跃马结盟或废帝，调动汉军三车一炮，将死对手并收编余部。"
+tags: ["棋类", "三国", "公开信息"]
+category: "card_board"
+kind: "wasm"
+wasm_entry: "plugin.wasm"
+sandbox_limits:
+  max_memory_mb: 16
+  max_fuel_per_call: 10000000
+players: { min: 3, max: 3 }
+modes:
+  supports_local_solo: true
+  supports_remote_multiplayer: true
+  supports_all_ai_sim: true
+  requires_ai_gm: false
+capabilities:
+  floor_modes: ["sequential"]
+  channels: ["public"]
+  guest_install_required: false
+permissions:
+  network_access: false
+  filesystem_scope: "plugin_assets_ro"
+ui:
+  sandbox_bundle:
+    panels:
+      board:
+        entry: ui_bundle/index.html
+      council:
+        entry: ui_bundle/council.html
+integrity:
+  content_sha256: null

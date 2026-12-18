@@ -76,19 +76,6 @@ pub(super) enum Kind {
 }
 
 impl Kind {
-    pub fn name(self) -> &'static str {
-        match self {
-            Self::King => "主帅",
-            Self::Rook => "车",
-            Self::Horse => "马",
-            Self::Cannon => "炮",
-            Self::Elephant => "相",
-            Self::Guard => "士",
-            Self::Pawn => "兵",
-            Self::Emperor => "汉帝",
-        }
-    }
-
     pub fn key(self) -> &'static str {
         match self {
             Self::King => "king",

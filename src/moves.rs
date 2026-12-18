@@ -246,10 +246,6 @@ impl Position {
         false
     }
 
-    pub fn can_move_piece(&self, side: Camp, piece: usize) -> bool {
-        self.clone().visit_piece(side, piece, &mut |_| true)
-    }
-
     fn visit_moves(&self, side: Camp, mut visit: impl FnMut(Step) -> bool) -> bool {
         let mut trial = self.clone();
         self.men

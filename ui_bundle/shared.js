@@ -1,5 +1,5 @@
 /**
- * 三国面板的宿主通信与棋面图集。每个页面独立握手、提交动作并核对回执。
+ * 三国演弈棋面板的宿主通信与棋面图集。先注册消息监听再握手，统一处理动作回执与高度同步。
  */
 'use strict'
 
@@ -30,17 +30,25 @@ function connectPanel(panelId, onView, onStatus) {
       if (this.busy || !this.allows(type)) return
       pending = { id: requestPrefix + (++requestNo), seq: this.view.phase_seq }
       this.error = ''
-      parent.postMessage({ type: 'action_submit', request_id: pending.id, action_type: type,
-        payload, expected_phase_seq: pending.seq }, '*')
+      parent.postMessage({
+        type: 'action_submit',
+        request_id: pending.id,
+        action_type: type,
+        payload,
+        expected_phase_seq: pending.seq
+      }, '*')
       onStatus()
-    }
+    },
+    resize
   }
+
   function resize() {
     const height = Math.ceil($('stage').getBoundingClientRect().height)
-    if (height === lastHeight) return
+    if (!Number.isFinite(height) || height <= 0 || height === lastHeight) return
     lastHeight = height
     parent.postMessage({ type: 'resize', height }, '*')
   }
+
   window.addEventListener('message', ({ source, data }) => {
     if (source !== parent || !data) return
     if (data.type === 'view_sync' && Array.isArray(data.view?.public_state?.pieces)) {
@@ -67,6 +75,7 @@ function connectPanel(panelId, onView, onStatus) {
       resize()
     }
   })
+
   new ResizeObserver(resize).observe($('stage'))
   parent.postMessage({ type: 'ready' }, '*')
   resize()

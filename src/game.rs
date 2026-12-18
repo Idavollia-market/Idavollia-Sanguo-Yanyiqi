@@ -40,9 +40,6 @@ pub(super) struct Game {
     quiet: u32,
     offer: Option<Offer>,
     declined: bool,
-    // 标准牌桌按所选棋子列出落点；只有当前行动席的交互投影读取此值。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub selected: Option<usize>,
     pub last: Option<LastMove>,
     pub summary: String,
     pub result: Option<VictoryResult>,
@@ -51,7 +48,6 @@ pub(super) struct Game {
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Command {
     Move(Step),
-    Select(usize),
     OfferDraw,
     AcceptDraw,
     DeclineDraw,
@@ -79,7 +75,6 @@ impl Game {
             quiet: 0,
             offer: None,
             declined: false,
-            selected: None,
             last: None,
             summary: "吴国执绿先行。".into(),
             result: None,
@@ -115,14 +110,6 @@ impl Game {
     pub fn voting(&self) -> bool {
         self.offer.is_some()
     }
-    /// 提议者和已经同意议和的席位等待其余方表态。
-    pub(super) fn agreed_to_draw(&self, actor_id: &str) -> bool {
-        self.offer.as_ref().is_some_and(|offer| {
-            Camp::PLAYERS
-                .into_iter()
-                .any(|camp| offer.agreed[camp as usize] && self.seat(camp).actor_id == actor_id)
-        })
-    }
 
     pub fn can_offer(&self) -> bool {
         self.result.is_none() && !self.voting() && !self.declined
@@ -142,19 +129,6 @@ impl Game {
             "accept_draw" if self.voting() && fields.is_empty() => Ok(Command::AcceptDraw),
             "decline_draw" if self.voting() && fields.is_empty() => Ok(Command::DeclineDraw),
             "offer_draw" if self.can_offer() && fields.is_empty() => Ok(Command::OfferDraw),
-            "select_piece" if !self.voting() && fields.len() == 1 => {
-                let piece = fields
-                    .get("from")
-                    .and_then(Value::as_str)
-                    .and_then(Point::parse)
-                    .and_then(|p| self.pos.occupant(p))
-                    .ok_or("请选择有合法着法的己方棋子")?;
-                if self.pos.men[piece].owner == side && self.pos.can_move_piece(side, piece) {
-                    Ok(Command::Select(piece))
-                } else {
-                    Err("请选择有合法着法的己方棋子")
-                }
-            }
             "move_piece" if !self.voting() && fields.len() == 1 => {
                 let step = fields
                     .get("route")
@@ -333,13 +307,7 @@ impl Game {
         let side = self.acting().unwrap();
         let actor = self.seat(side).actor_id.clone();
         let mut events = Vec::new();
-        self.selected = None;
         match cmd {
-            Command::Select(piece) => {
-                self.selected = Some(piece);
-                // 空事件提交由引擎生成私有回执，选子意图不进入公共棋谱。
-                return events;
-            }
             Command::Move(step) => self.play(step, &mut events),
             Command::OfferDraw => {
                 let mut agreed = [false; 3];

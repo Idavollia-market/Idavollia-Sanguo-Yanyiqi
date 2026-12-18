@@ -375,57 +375,33 @@ fn draw_needs_every_survivor_and_rejection_restores_the_original_move() {
     two.apply(Command::AcceptDraw);
     assert_eq!(two.result.unwrap().reason, "agreed_draw");
 }
-fn control_row(view: &ProjectedView) -> &[UiDirective] {
-    let [
-        UiDirective::NamedSandboxPanel { panel_id },
-        UiDirective::Row { children },
-    ] = view.ui_directives.as_slice()
-    else {
-        panic!("棋盘应独占首行，军情和标准控件在下一行");
-    };
-    assert_eq!(panel_id, "board");
-    children
-}
-
 #[test]
-fn named_panels_and_standard_controls_follow_the_projected_seat_and_phase() {
+fn sandbox_panel_is_the_only_stage_directive_across_seats_and_phases() {
     let mut g = game();
-    let assert_layout = |g: &Game, actor, access, council, actions| {
+    let assert_layout = |g: &Game, actor, access, actions| {
         let view = g.project(viewer(actor, access));
-        let children = control_row(&view);
-        let mut iter = children.iter();
-        if council {
-            assert_eq!(
-                serde_json::to_value(iter.next().unwrap()).unwrap(),
-                json!({"component":"sandbox_panel","panel_id":"council"})
-            );
-        }
-        assert!(matches!(iter.next(), Some(UiDirective::TableScene { .. })));
+        assert_eq!(view.ui_directives, vec![UiDirective::SandboxPanel]);
         assert_eq!(!view.allowed_actions.is_empty(), actions);
-        if actions {
-            assert!(matches!(iter.next(), Some(UiDirective::ActionBar)));
-        }
-        assert!(iter.next().is_none());
     };
-    assert_layout(&g, "p1", ViewerAccess::Player, true, true);
-    assert_layout(&g, "p2", ViewerAccess::Player, true, false);
-    assert_layout(&g, "p1", ViewerAccess::AuthorizedReplay, true, false);
+    assert_layout(&g, "p1", ViewerAccess::Player, true);
+    assert_layout(&g, "p2", ViewerAccess::Player, false);
+    assert_layout(&g, "p1", ViewerAccess::AuthorizedReplay, false);
     g.apply(Command::OfferDraw);
-    assert_layout(&g, "p1", ViewerAccess::Player, false, false);
-    assert_layout(&g, "p1", ViewerAccess::AuthorizedReplay, true, false);
-    assert_layout(&g, "p1", ViewerAccess::Spectator, true, false);
-    assert_layout(&g, "p2", ViewerAccess::Player, true, true);
-    assert_layout(&g, "p3", ViewerAccess::Player, true, false);
+    assert_layout(&g, "p1", ViewerAccess::Player, false);
+    assert_layout(&g, "p1", ViewerAccess::AuthorizedReplay, false);
+    assert_layout(&g, "p1", ViewerAccess::Spectator, false);
+    assert_layout(&g, "p2", ViewerAccess::Player, true);
+    assert_layout(&g, "p3", ViewerAccess::Player, false);
     g.apply(Command::AcceptDraw);
-    assert_layout(&g, "p2", ViewerAccess::Player, false, false);
-    assert_layout(&g, "p3", ViewerAccess::Player, true, true);
+    assert_layout(&g, "p2", ViewerAccess::Player, false);
+    assert_layout(&g, "p3", ViewerAccess::Player, true);
     let mut declined = g.clone();
     declined.apply(Command::DeclineDraw);
-    assert_layout(&declined, "p1", ViewerAccess::Player, true, true);
-    assert_layout(&declined, "p2", ViewerAccess::Player, true, false);
+    assert_layout(&declined, "p1", ViewerAccess::Player, true);
+    assert_layout(&declined, "p2", ViewerAccess::Player, false);
     g.apply(Command::AcceptDraw);
-    assert_layout(&g, "p1", ViewerAccess::Player, false, false);
-    assert_layout(&g, "p1", ViewerAccess::AuthorizedReplay, false, false);
+    assert_layout(&g, "p1", ViewerAccess::Player, false);
+    assert_layout(&g, "p1", ViewerAccess::AuthorizedReplay, false);
 }
 
 #[test]
@@ -437,65 +413,6 @@ fn only_the_acting_seat_gets_routes_and_movement_is_event_scoped() {
     assert!(own.public_state.get("draw_proposer").is_none());
     let offered = &own.allowed_actions[0].payload_schema["properties"]["route"]["enum"];
     assert!(offered.as_array().unwrap().contains(&json!("A12-C11")));
-    let initial = encode(&g).unwrap();
-    let spectator = viewer("watch", ViewerAccess::Spectator);
-    let spectator_before = g.project(spectator.clone());
-    let p2_before = g.project(viewer("p2", ViewerAccess::Player));
-    let select = action("select_piece", json!({"from":"A12"}));
-    assert!(g.parse("p2", &select).is_err());
-    assert!(
-        g.parse("p1", &action("select_piece", json!({"from":"I1"})))
-            .is_err()
-    );
-    assert!(
-        g.parse("p1", &action("select_piece", json!({"from":"C11"})))
-            .is_err()
-    );
-    let sources = own
-        .allowed_actions
-        .iter()
-        .find(|a| a.action_type == "select_piece")
-        .unwrap();
-    let sources = sources.payload_schema["properties"]["from"]["enum"]
-        .as_array()
-        .unwrap();
-    let mut all_picks = Vec::new();
-    for source in sources {
-        let select = action("select_piece", json!({"from":source}));
-        let cmd = g.parse("p1", &select).unwrap();
-        assert!(g.apply(cmd).is_empty());
-        let focus = g.project(viewer("p1", ViewerAccess::Player));
-        assert_eq!(focus.public_state, own.public_state);
-        assert_eq!(g.project(spectator.clone()), spectator_before);
-        assert_eq!(g.project(viewer("p2", ViewerAccess::Player)), p2_before);
-        let cards = control_row(&focus)
-            .iter()
-            .find_map(|u| match u {
-                UiDirective::TableScene { zones, .. } => zones.iter().find(|z| z.id == "moves"),
-                _ => None,
-            })
-            .unwrap();
-        for pick in cards.cards.iter().map(|c| c.pick.as_ref().unwrap()) {
-            assert_eq!(pick.action_type, "move_piece");
-            assert!(
-                pick.value
-                    .as_str()
-                    .unwrap()
-                    .starts_with(&format!("{}-", source.as_str().unwrap()))
-            );
-            all_picks.push(pick.value.as_str().unwrap().to_string());
-        }
-    }
-    let mut expected: Vec<_> = offered
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|v| v.as_str().unwrap().to_string())
-        .collect();
-    expected.sort();
-    all_picks.sort();
-    assert_eq!(all_picks, expected);
-    assert_eq!(g.phase(), decode(initial).unwrap().phase());
     for (actor, access) in [
         ("p2", ViewerAccess::Player),
         ("p1", ViewerAccess::Spectator),
@@ -507,11 +424,7 @@ fn only_the_acting_seat_gets_routes_and_movement_is_event_scoped() {
         assert_eq!(v.public_state, own.public_state);
         assert_eq!(v.private_state, json!({}));
         assert!(v.allowed_actions.is_empty());
-        assert!(
-            control_row(&v)
-                .iter()
-                .all(|u| !matches!(u, UiDirective::ActionBar | UiDirective::SecretDrawer { .. }))
-        );
+        assert_eq!(v.ui_directives, vec![UiDirective::SandboxPanel]);
     }
     assert!(
         g.parse("p2", &action("move_piece", json!({"route":"A12-C11"})))

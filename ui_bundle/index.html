@@ -3,20 +3,124 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>三国演弈棋 · 棋盘</title>
+  <title>三国演弈棋 · 沙盘</title>
   <link rel="stylesheet" href="./panel.css">
 </head>
 <body>
-  <main id="stage" class="board-stage">
-    <header class="board-heading">
-      <div><span id="phase">棋局</span><h1 id="turn">等待盘面</h1></div>
-      <p id="notice" role="status"></p>
-    </header>
-    <section id="board" aria-label="三国棋盘，可用方向键选择交点">
-      <img class="map" src="./board.webp" alt="左吴、下魏、上蜀，右为洛阳">
-      <div id="points"></div>
-    </section>
+  <main id="stage" class="board-stage" data-size="md">
+    <div class="tabletop-shell">
+      <aside class="wing wing-left" aria-label="回合与指引">
+        <section class="wing-card turn-card">
+          <div class="turn-head">
+            <span id="turn-sigil" class="disc hud-sigil" aria-hidden="true"></span>
+            <div class="hud-title-group">
+              <span id="phase" class="phase-pill">棋局</span>
+              <h1 id="turn">等待盘面</h1>
+            </div>
+          </div>
+          <span id="diplomacy-chip" class="diplomacy-chip" hidden></span>
+        </section>
+
+        <section class="wing-card notice-card">
+          <div class="wing-label">行棋指引</div>
+          <p id="notice" role="status"></p>
+          <div id="quick-actions" class="quick-actions" aria-label="快捷表态"></div>
+        </section>
+      </aside>
+
+      <div class="board-frame">
+        <section id="board" aria-label="三国棋盘，可用方向键选择交点">
+          <div id="board-rotor" class="board-rotor">
+            <img class="map" src="./board.webp" alt="三国演弈棋十字棋盘" draggable="false">
+            <div id="points"></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="wing wing-right" aria-label="三国军情与视图控制">
+        <button id="council-toggle" type="button" class="tool-btn tool-btn-gold council-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="council-layer">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+          <span>三国军情</span>
+          <span id="council-dot" class="alert-dot" hidden aria-hidden="true"></span>
+        </button>
+
+        <section class="wing-card camps-card">
+          <div class="wing-label">三国兵力</div>
+          <div id="hud-camps" class="hud-camps" aria-label="三国兵力概览"></div>
+        </section>
+
+        <section class="wing-card view-card" aria-label="棋盘视角">
+          <div class="control-head">
+            <span class="wing-label">棋盘视角</span>
+            <span id="perspective-meta" class="control-meta">默认·魏位</span>
+          </div>
+          <div class="view-switcher" role="group" aria-label="切换棋盘朝向">
+            <button type="button" class="view-opt" data-view-opt="wu" aria-pressed="false">吴</button>
+            <button type="button" class="view-opt" data-view-opt="wei" aria-pressed="false">魏</button>
+            <button type="button" class="view-opt" data-view-opt="shu" aria-pressed="false">蜀</button>
+          </div>
+        </section>
+
+        <div class="size-switcher" role="group" aria-label="棋盘高度">
+          <button type="button" class="size-opt" data-size-opt="sm" aria-pressed="false">紧凑</button>
+          <button type="button" class="size-opt" data-size-opt="md" aria-pressed="true">标准</button>
+          <button type="button" class="size-opt" data-size-opt="lg" aria-pressed="false">大屏</button>
+        </div>
+      </aside>
+    </div>
   </main>
+
+  <div id="council-layer" class="council-layer" role="dialog" aria-modal="true" aria-labelledby="council-title" hidden>
+    <div id="council-backdrop" class="council-backdrop"></div>
+    <aside class="council-drawer">
+      <header class="council-header">
+        <div>
+          <span id="council-phase" class="council-kicker">战局军情</span>
+          <h2 id="council-title">三国军情</h2>
+        </div>
+        <button id="council-close" type="button" class="close-btn" aria-label="关闭三国军情" title="关闭 (Esc)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+
+      <div class="council-body">
+        <section class="council-card">
+          <div class="section-head">
+            <h3>三国势态</h3>
+            <span id="alive-count" class="section-meta"></span>
+          </div>
+          <div id="countries" class="country-list" aria-label="三国席位"></div>
+        </section>
+
+        <section class="council-card">
+          <div class="section-head">
+            <h3>洛阳与汉军</h3>
+            <span id="han-badge" class="section-meta"></span>
+          </div>
+          <p id="treaty" class="card-text"></p>
+          <div id="luoyang-points" class="coord-grid" aria-label="洛阳关键坐标"></div>
+        </section>
+
+        <section class="council-card">
+          <div class="section-head">
+            <h3>最新战报</h3>
+            <span id="last-move" class="section-meta"></span>
+          </div>
+          <p id="summary" class="card-text"></p>
+        </section>
+
+        <section class="council-card council-actions-card">
+          <div class="section-head">
+            <h3>议和与军务</h3>
+          </div>
+          <div id="actions" class="council-actions" aria-label="议和操作"></div>
+          <p id="actions-hint" class="muted-note"></p>
+          <p id="feedback" class="feedback-text" role="status"></p>
+        </section>
+      </div>
+    </aside>
+  </div>
+
   <script src="./shared.js"></script>
   <script src="./motion-scheduler.js"></script>
   <script src="./panel.js"></script>

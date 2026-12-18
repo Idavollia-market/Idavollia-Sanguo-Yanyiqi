@@ -432,6 +432,9 @@ fn named_panels_and_standard_controls_follow_the_projected_seat_and_phase() {
 fn only_the_acting_seat_gets_routes_and_movement_is_event_scoped() {
     let mut g = game();
     let own = g.project(viewer("p1", ViewerAccess::Player));
+    assert_eq!(own.public_state["alive_ids"].as_array().unwrap().len(), 3);
+    assert!(own.public_state["pieces"][0].get("asset").is_none());
+    assert!(own.public_state.get("draw_proposer").is_none());
     let offered = &own.allowed_actions[0].payload_schema["properties"]["route"]["enum"];
     assert!(offered.as_array().unwrap().contains(&json!("A12-C11")));
     let initial = encode(&g).unwrap();
@@ -504,10 +507,6 @@ fn only_the_acting_seat_gets_routes_and_movement_is_event_scoped() {
         assert_eq!(v.public_state, own.public_state);
         assert_eq!(v.private_state, json!({}));
         assert!(v.allowed_actions.is_empty());
-        assert_eq!(
-            g.context(&viewer(actor, access))["allowed_actions"],
-            json!([])
-        );
         assert!(
             control_row(&v)
                 .iter()

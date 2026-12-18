@@ -123,36 +123,20 @@ impl Game {
         let men:Vec<_>=self.pos.men.iter().enumerate().filter_map(|(i,m)|{
             let at=m.at?;
             Some(json!({"id":i,"at":at.label(),"name":START[i].name,"owner":m.owner,"home":START[i].home,
-                "kind":START[i].kind.key(),"asset":self.pos.asset(i)}))
+                "kind":START[i].kind.key()}))
         }).collect();
         let last = self
             .last
             .map(|l| json!({"from":l.from.label(),"to":l.to.label(),"name":START[l.piece].name}));
-        json!({"summary":self.summary,"ply":self.ply,"turn":self.acting(),"countries":self.countries(),
+        let mut data = json!({"summary":self.summary,"ply":self.ply,"turn":self.acting(),"countries":self.countries(),
+            "alive_ids":Camp::PLAYERS.into_iter().filter(|&c|self.pos.king(c).is_some()).map(|c|&self.seat(c).actor_id).collect::<Vec<_>>(),
             "pieces":men,"alliance":self.pos.alliance,"treaty_used":self.pos.treaty_used,
-            "last":last,"result":self.result,"draw_proposer":self.voting().then_some(self.turn)})
-    }
-
-    /// 传给模型的领域上下文省去贴图和牌桌排版；所有着法均为当前席位可提交的完整载荷。
-    pub fn context(&self, viewer: &ViewerContext) -> Value {
-        let armies: Vec<_> = self
-            .pos
-            .men
-            .iter()
-            .enumerate()
-            .filter_map(|(i, m)| {
-                Some(format!(
-                    "{}{}({}) {}",
-                    m.owner.name(),
-                    START[i].name,
-                    START[i].kind.name(),
-                    m.at?.label()
-                ))
-            })
-            .collect();
-        let (actions, _) = self.actions(viewer);
-        json!({"summary":self.summary,"countries":self.countries(),"turn":self.acting(),"alliance":self.pos.alliance,
-            "pieces":armies,"allowed_actions":actions})
+            "last":last,"result":self.result,"draw_proposer":self.voting().then_some(self.turn)});
+        data.as_object_mut().unwrap().retain(|key, value| {
+            !value.is_null()
+                && !(matches!(key.as_str(), "treaty_used") && value == false)
+        });
+        data
     }
 
     fn table(&self, moves: &[Step], actions: &mut Vec<AllowedAction>) -> UiDirective {

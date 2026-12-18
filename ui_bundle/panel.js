@@ -77,15 +77,16 @@ function renderBoard() {
     cell.classList.toggle('legal', destinations.has(at))
     cell.classList.toggle('last-from', last?.from === at)
     cell.classList.toggle('last-to', last?.to === at)
-    if (cell.dataset.asset !== (man?.asset || '')) {
+    const asset = man ? man.owner + '_' + man.kind : ''
+    if (cell.dataset.asset !== asset) {
       cell.replaceChildren()
       if (man) {
         const disc = document.createElement('span')
         disc.className = 'disc'
-        sprite(disc, man.asset)
+        sprite(disc, asset)
         cell.append(disc)
       }
-      cell.dataset.asset = man?.asset || ''
+      cell.dataset.asset = asset
     }
     const label = man ? names[man.owner] + '·' + man.name + '（' + kindNames[kinds.indexOf(man.kind)] + '）' : '空点'
     cell.title = at + ' ' + label

@@ -151,9 +151,6 @@ impl AtpPlugin for Sanguo {
     fn get_fallback_action(&self, i: FallbackActionInput) -> Result<Option<GameAction>, AbiError> {
         Ok(decode(i.state.data)?.fallback(&i.actor_id))
     }
-    fn extract_agent_context(&self, i: ExtractAgentContextInput) -> Result<Value, AbiError> {
-        Ok(decode(i.state.data)?.context(&i.viewer))
-    }
 
     fn project_presentation(
         &self,

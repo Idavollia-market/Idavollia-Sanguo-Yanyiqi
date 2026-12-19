@@ -14,8 +14,12 @@ function sprite(node, asset) {
 }
 
 function connectPanel(panelId, onView, onStatus) {
-  let pending, submittedSeq, requestNo = 0, lastHeight = 0
-  const requestPrefix = panelId + '-' + performance.timeOrigin + '-'
+  let lastHeight = 0
+  const draft = window.connectDraft((state, message) => {
+    session.error = message
+    onStatus(state)
+    resize()
+  })
   const session = {
     view: undefined,
     readOnly: true,
@@ -24,20 +28,11 @@ function connectPanel(panelId, onView, onStatus) {
       return !this.readOnly && this.view?.allowed_actions.some(a => a.action_type === type)
     },
     get busy() {
-      return !!pending || (submittedSeq !== undefined && submittedSeq === this.view?.phase_seq)
+      return draft.busy
     },
     submit(type, payload) {
       if (this.busy || !this.allows(type)) return
-      pending = { id: requestPrefix + (++requestNo), seq: this.view.phase_seq }
-      this.error = ''
-      parent.postMessage({
-        type: 'action_submit',
-        request_id: pending.id,
-        action_type: type,
-        payload,
-        expected_phase_seq: pending.seq
-      }, '*')
-      onStatus()
+      draft.update(type, payload)
     },
     resize
   }
@@ -59,19 +54,11 @@ function connectPanel(panelId, onView, onStatus) {
       const changed = reset || prev?.phase_seq !== next.phase_seq || prev?.phase !== next.phase ||
         prev?.active_speaker_id !== next.active_speaker_id || prev?.public_state.ply !== next.public_state.ply
       if (changed) {
-        pending = undefined
-        submittedSeq = undefined
         session.error = ''
       }
       session.view = next
       session.readOnly = data.read_only === true
       onView(data, changed, reset)
-      resize()
-    } else if (data.type === 'action_result' && pending && data.request_id === pending.id) {
-      if (data.ok) submittedSeq = pending.seq
-      else session.error = data.error || '操作未获接受，请重新选择。'
-      pending = undefined
-      onStatus()
       resize()
     }
   })

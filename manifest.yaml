@@ -1,7 +1,7 @@
 schema_version: "1.2"
 plugin_id: sanguo_yanyiqi
 name: 三国演弈棋
-version: "0.3.3"
+version: "0.3.4"
 engine_api_version: "^2.0"
 author: "AI Tabletop Engine contributors；TTS 中文版：小菅紅"
 license: "插件代码 MIT；原版棋图、棋面与规则归原权利人"

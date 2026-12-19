@@ -378,7 +378,7 @@ function renderCouncil(view, state, patron) {
 
 function boardNotice(state) {
   if (panel.error) return panel.error
-  if (panel.busy) return '已提交，等待棋局更新。'
+  if (panel.busy) return '行动处理中…'
   if (state.result) return state.result.summary
   const man = pieces.get(selected)
   if (man) {
@@ -386,7 +386,7 @@ function boardNotice(state) {
     return man.name + ' · ' + kindNames[kinds.indexOf(man.kind)] + ' · ' + selected +
       (count ? ' — 可选 ' + count + ' 个落点。' : ' — 当前无可用落点。')
   }
-  if (panel.allows('move_piece')) return '点选己方棋子查看落点，再点击目标交点落子。'
+  if (panel.allows('move_piece')) return '点选己方棋子查看落点，再点目标交点，在行动浮条确认落子。'
   if (panel.view.phase === 'draw_vote') {
     if (panel.allows('accept_draw')) return names[state.draw_proposer] + '国提议和棋，请选择同意或继续对弈。'
     return names[state.draw_proposer] + '国提出议和，等待表态。'
@@ -402,7 +402,7 @@ function renderInfo() {
   renderHud(view, state, patron)
   renderCouncil(view, state, patron)
   $('notice').textContent = boardNotice(state)
-  $('feedback').textContent = panel.error || (panel.busy ? '已提交，等待棋局更新。' : '')
+  $('feedback').textContent = panel.error || (panel.busy ? '行动处理中…' : '')
 }
 
 function setFocus(at) {
@@ -514,4 +514,13 @@ function syncBoard(data, changed, reset) {
 }
 
 makeBoard()
-const panel = connectPanel('board', syncBoard, renderInfo)
+const panel = connectPanel('board', syncBoard, state => {
+  const route = state.payload?.route
+  const from = route?.split('-')[0]
+  if (state.action_type === 'move_piece' && routes.get(from)?.includes(route)) {
+    selected = from
+    panel.error = route.replace('-', ' → ') + '，请在行动浮条确认'
+  } else if (!state.action_type) selected = undefined
+  renderBoard()
+  renderInfo()
+})

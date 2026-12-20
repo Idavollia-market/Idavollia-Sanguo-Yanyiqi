@@ -13,19 +13,58 @@ pub(super) struct Step {
 }
 
 impl Step {
+    /// 按走棋方记谱。直进直退记步数，平移、斜行和跳马记目标路。
+    pub fn notation(self, pos: &Position) -> String {
+        let man = pos.men[self.piece];
+        let side = man.owner;
+        let from = man.at.unwrap();
+        let kind = START[self.piece].kind;
+        let piece = match kind {
+            Kind::King => side.name(),
+            Kind::Rook => "车",
+            Kind::Horse => "马",
+            Kind::Cannon => "炮",
+            Kind::Elephant => "相",
+            Kind::Guard => "士",
+            Kind::Pawn => "兵",
+            Kind::Emperor => "帝",
+        };
+        let delta = side.depth(self.to) - side.depth(from);
+        let direction = match delta.signum() {
+            1 => "进",
+            -1 => "退",
+            _ => "平",
+        };
+        let file = side.file(from);
+        let target = side.file(self.to);
+        let end = if file == target {
+            const STEPS: [&str; 17] = [
+                "零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二",
+                "十三", "十四", "十五", "十六",
+            ];
+            STEPS[delta.unsigned_abs() as usize]
+        } else {
+            &target
+        };
+        let mut title = format!("{piece}{file}{direction}{end}");
+        // 收编后同一路可能有多枚同类棋子，附将领名以区分。
+        if pos.men.iter().enumerate().any(|(i, other)| {
+            i != self.piece
+                && other.owner == side
+                && START[i].kind == kind
+                && other.at.is_some_and(|at| side.file(at) == file)
+        }) {
+            title.push_str(&format!("（{}）", START[self.piece].name));
+        }
+        title
+    }
+
     pub fn route(self, pos: &Position) -> String {
         format!(
             "{}-{}",
             pos.men[self.piece].at.unwrap().label(),
             self.to.label()
         )
-    }
-    pub fn parse(route: &str, pos: &Position) -> Option<Self> {
-        let (from, to) = route.split_once('-')?;
-        Some(Self {
-            piece: pos.occupant(Point::parse(from)?)?,
-            to: Point::parse(to)?,
-        })
     }
 }
 
@@ -165,6 +204,7 @@ impl Position {
         }
     }
 
+    #[cfg(test)]
     pub fn legal(&self, side: Camp, step: Step) -> bool {
         self.clone().try_step(side, step)
     }
@@ -256,6 +296,15 @@ impl Position {
 
     pub fn has_move(&self, side: Camp) -> bool {
         self.visit_moves(side, |_| true)
+    }
+
+    /// 只接受当前局面唯一匹配的合法棋谱，防止过期或歧义着法误落子。
+    pub fn resolve_notation(&self, side: Camp, notation: &str) -> Option<Step> {
+        let mut found = None;
+        let ambiguous = self.visit_moves(side, |step| {
+            step.notation(self) == notation && found.replace(step).is_some()
+        });
+        if ambiguous { None } else { found }
     }
 
     pub fn moves(&self, side: Camp) -> Vec<Step> {

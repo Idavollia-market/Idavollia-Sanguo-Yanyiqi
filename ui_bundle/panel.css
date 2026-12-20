@@ -173,6 +173,18 @@ svg {
   overflow-wrap: anywhere;
 }
 
+#move-list {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-gold);
+  border-radius: 6px;
+  background: var(--bg-deep);
+  color: var(--text-gold);
+  font: 13px var(--font-sans);
+  cursor: pointer;
+}
+
 .quick-actions {
   display: flex;
   flex-direction: column;

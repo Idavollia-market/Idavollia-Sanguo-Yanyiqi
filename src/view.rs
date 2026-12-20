@@ -5,18 +5,12 @@ use alloc::{string::ToString, vec, vec::Vec};
 use plugin_sdk::abi::*;
 use serde_json::{Value, json};
 
-fn action(kind: &str, label: &str, fields: Value, required: &[&str]) -> AllowedAction {
+fn bare(kind: &str, label: &str) -> AllowedAction {
     AllowedAction {
         action_type: kind.into(),
         label: label.into(),
-        payload_schema: json!({
-            "type":"object","properties":fields,"required":required,"additionalProperties":false
-        }),
+        payload_schema: json!({"type":"object","additionalProperties":false}),
     }
-}
-
-fn bare(kind: &str, label: &str) -> AllowedAction {
-    action(kind, label, json!({}), &[])
 }
 
 impl Game {
@@ -36,18 +30,18 @@ impl Game {
                 bare("decline_draw", "继续对弈"),
             ];
         }
-        let routes: Vec<_> = self
+        // 宿主直接展示棋谱字符串。坐标只供面板定位，不参与提交。
+        let options: Vec<_> = self
             .pos
             .moves(side)
             .iter()
-            .map(|s| s.route(&self.pos))
+            .map(|s| json!({"const":s.notation(&self.pos),"x-route":s.route(&self.pos)}))
             .collect();
-        let mut actions = vec![action(
-            "move_piece",
-            "走棋",
-            json!({"route":{"type":"string","title":"起点－落点","enum":routes}}),
-            &["route"],
-        )];
+        let mut actions = vec![AllowedAction {
+            action_type: "move_piece".into(),
+            label: "走棋".into(),
+            payload_schema: json!({"type":"string","oneOf":options}),
+        }];
         if self.can_offer() {
             let offer = bare("offer_draw", "提议和棋");
             if self.prefers_draw() {
@@ -127,7 +121,7 @@ impl Game {
         } else {
             (
                 "move_piece",
-                json!({"route":self.pos.moves(side).first()?.route(&self.pos)}),
+                Value::String(self.pos.moves(side).first()?.notation(&self.pos)),
             )
         };
         Some(GameAction {

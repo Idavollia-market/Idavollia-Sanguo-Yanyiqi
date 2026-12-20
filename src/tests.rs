@@ -405,14 +405,74 @@ fn sandbox_panel_is_the_only_stage_directive_across_seats_and_phases() {
 }
 
 #[test]
+fn notation_round_trips_every_opening_move_for_all_three_armies() {
+    for (side, actor) in [(Wu, "p1"), (Wei, "p2"), (Shu, "p3")] {
+        let mut g = game();
+        g.turn = side;
+        let view = g.project(viewer(actor, ViewerAccess::Player));
+        let schema = &view.allowed_actions[0].payload_schema;
+        assert_eq!(schema["type"], "string");
+        let choices = schema["oneOf"].as_array().unwrap();
+        assert_eq!(choices.len(), g.pos.moves(side).len());
+        for option in choices {
+            let a = action("move_piece", option["const"].clone());
+            let Command::Move(step) = g.parse(actor, &a).unwrap() else {
+                panic!("走棋动作解析错误")
+            };
+            assert_eq!(option["x-route"], step.route(&g.pos));
+        }
+    }
+}
+
+#[test]
+fn notation_uses_the_moving_army_and_keeps_event_coordinates() {
+    let mut g = game();
+    g.turn = Wei;
+    let a = action("move_piece", json!("马L进K"));
+    let events = g.apply(g.parse("p2", &a).unwrap());
+    assert_eq!(g.pos.resolve_notation(Wei, "马L进K"), None);
+    assert_eq!(events[0].payload["summary"], "魏·张郃 马L进K。");
+    assert_eq!(events[0].payload["from"], "L1");
+    assert_eq!(events[0].payload["to"], "K3");
+    assert_eq!(stone(&g, "K3", "L1").notation(&g.pos), "马K退L");
+    assert_eq!(stone(&g, "L17", "K15").notation(&g.pos), "马L进K");
+    assert_eq!(stone(&g, "E1", "E3").notation(&g.pos), "车E进二");
+    assert_eq!(stone(&g, "F3", "I3").notation(&g.pos), "炮F平I");
+    assert_eq!(stone(&g, "C12", "C10").notation(&g.pos), "炮12平10");
+    assert_eq!(stone(&g, "A13", "C13").notation(&g.pos), "车13进二");
+}
+
+#[test]
+fn notation_distinguishes_rooks_on_one_file_after_recruitment() {
+    let mut g = sparse();
+    put(&mut g, "华雄", "N11");
+    put(&mut g, "吕布", "N9");
+    for name in ["华雄", "吕布"] {
+        g.pos.men[id(name)].owner = Wei;
+    }
+    assert_eq!(stone(&g, "N11", "N12").notation(&g.pos), "车N进一（华雄）");
+    assert_eq!(stone(&g, "N9", "N10").notation(&g.pos), "车N进一（吕布）");
+    assert_eq!(g.pos.resolve_notation(Wei, "车N进一"), None);
+    assert_eq!(
+        g.pos.resolve_notation(Wei, "车N进一（吕布）"),
+        Some(stone(&g, "N9", "N10"))
+    );
+}
+
+#[test]
 fn only_the_acting_seat_gets_routes_and_movement_is_event_scoped() {
     let mut g = game();
     let own = g.project(viewer("p1", ViewerAccess::Player));
     assert_eq!(own.public_state["alive_ids"].as_array().unwrap().len(), 3);
     assert!(own.public_state["pieces"][0].get("asset").is_none());
     assert!(own.public_state.get("draw_proposer").is_none());
-    let offered = &own.allowed_actions[0].payload_schema["properties"]["route"]["enum"];
-    assert!(offered.as_array().unwrap().contains(&json!("A12-C11")));
+    let offered = &own.allowed_actions[0].payload_schema["oneOf"];
+    assert!(
+        offered
+            .as_array()
+            .unwrap()
+            .contains(&json!({"const":"马12进11","x-route":"A12-C11"}))
+    );
     for (actor, access) in [
         ("p2", ViewerAccess::Player),
         ("p1", ViewerAccess::Spectator),
@@ -427,11 +487,15 @@ fn only_the_acting_seat_gets_routes_and_movement_is_event_scoped() {
         assert_eq!(v.ui_directives, vec![UiDirective::SandboxPanel]);
     }
     assert!(
-        g.parse("p2", &action("move_piece", json!({"route":"A12-C11"})))
+        g.parse("p2", &action("move_piece", json!("马12进11")))
             .is_err()
     );
     for payload in [
-        json!({"route":"A12-A10"}),
+        json!({}),
+        json!("A12-C11"),
+        json!("马12退11"),
+        json!("马12进11（太史慈）"),
+        json!({"route":"A12-C11"}),
         json!({"route":"A12-C11","extra":1}),
         json!({"route":17}),
     ] {

@@ -4,6 +4,7 @@
 'use strict'
 
 const board = $('board')
+const moveList = $('move-list')
 const stage = $('stage')
 const councilLayer = $('council-layer')
 const councilToggle = $('council-toggle')
@@ -28,7 +29,8 @@ const luoyangSpots = [
 
 let selected
 let pieces = new Map()
-let routes = new Map()
+const routes = new Map()
+const starts = new Map()
 let focusAt = 'I1'
 let speed = 1
 let running = []
@@ -148,9 +150,8 @@ function submitAction(type, payload) {
 function inspect(at) {
   if (!panel.view || panel.busy) return
   panel.error = ''
-  const route = selected + '-' + at
-  if (panel.allows('move_piece') && routes.get(selected)?.includes(route)) {
-    submitAction('move_piece', { route })
+  if (panel.allows('move_piece') && routes.get(selected)?.has(at)) {
+    submitAction('move_piece', routes.get(selected).get(at))
     return
   }
   scheduler.preempt()
@@ -160,7 +161,7 @@ function inspect(at) {
 }
 
 function renderBoard() {
-  const destinations = new Set((routes.get(selected) || []).map(r => r.split('-')[1]))
+  const destinations = routes.get(selected)
   const last = panel.view.public_state.last
   for (const [at, cell] of points) {
     const man = pieces.get(at)
@@ -169,7 +170,7 @@ function renderBoard() {
     cell.classList.toggle('occupied', !!man)
     cell.classList.toggle('movable', movable)
     cell.classList.toggle('selected', selectedHere)
-    cell.classList.toggle('legal', destinations.has(at))
+    cell.classList.toggle('legal', !!destinations?.has(at))
     cell.classList.toggle('last-from', last?.from === at)
     cell.classList.toggle('last-to', last?.to === at)
     const asset = man ? man.owner + '_' + man.kind : ''
@@ -185,7 +186,7 @@ function renderBoard() {
     }
     const label = man ? names[man.owner] + '·' + man.name + '（' + kindNames[kinds.indexOf(man.kind)] + '）' : '空点'
     cell.title = at + ' ' + label
-    cell.setAttribute('aria-label', cell.title + (destinations.has(at) ? '，可落子' : ''))
+    cell.setAttribute('aria-label', cell.title + (destinations?.has(at) ? '，可落子' : ''))
     cell.setAttribute('aria-pressed', String(selectedHere))
   }
 }
@@ -382,11 +383,11 @@ function boardNotice(state) {
   if (state.result) return state.result.summary
   const man = pieces.get(selected)
   if (man) {
-    const count = routes.get(selected)?.length || 0
+    const count = routes.get(selected)?.size || 0
     return man.name + ' · ' + kindNames[kinds.indexOf(man.kind)] + ' · ' + selected +
       (count ? ' — 可选 ' + count + ' 个落点。' : ' — 当前无可用落点。')
   }
-  if (panel.allows('move_piece')) return '点选己方棋子查看落点，再点目标交点，在行动浮条确认落子。'
+  if (panel.allows('move_piece')) return '点选棋子和落点，或从棋谱选招，再在底部确认。'
   if (panel.view.phase === 'draw_vote') {
     if (panel.allows('accept_draw')) return names[state.draw_proposer] + '国提议和棋，请选择同意或继续对弈。'
     return names[state.draw_proposer] + '国提出议和，等待表态。'
@@ -402,6 +403,8 @@ function renderInfo() {
   renderHud(view, state, patron)
   renderCouncil(view, state, patron)
   $('notice').textContent = boardNotice(state)
+  moveList.hidden = !starts.size || !!panel.error
+  moveList.disabled = panel.busy
   $('feedback').textContent = panel.error || (panel.busy ? '行动处理中…' : '')
 }
 
@@ -411,6 +414,12 @@ function setFocus(at) {
   focusAt = at
   points.get(at).tabIndex = 0
 }
+
+moveList.addEventListener('change', () => {
+  const notation = moveList.value
+  moveList.value = ''
+  if (starts.has(notation)) submitAction('move_piece', notation)
+})
 
 board.addEventListener('click', event => {
   const cell = event.target.closest('.point')
@@ -498,15 +507,18 @@ function syncBoard(data, changed, reset) {
   const nextPieces = new Map(state.pieces.map(p => [p.at, p]))
   if (reset || pieces.get(selected)?.id !== nextPieces.get(selected)?.id) selected = undefined
   pieces = nextPieces
-  routes = new Map()
+  routes.clear()
+  starts.clear()
   const move = view.allowed_actions.find(a => a.action_type === 'move_piece')
   if (!panel.readOnly && move) {
-    for (const route of move.payload_schema.properties.route.enum) {
-      const from = route.split('-')[0]
-      if (!routes.has(from)) routes.set(from, [])
-      routes.get(from).push(route)
+    for (const { const: notation, 'x-route': route } of move.payload_schema.oneOf) {
+      const [from, to] = route.split('-')
+      if (!routes.has(from)) routes.set(from, new Map())
+      routes.get(from).set(to, notation)
+      starts.set(notation, from)
     }
   }
+  moveList.replaceChildren(new Option('按棋谱选招', ''), ...Array.from(starts.keys(), text => new Option(text, text)))
   renderBoard()
   renderInfo()
   speed = Number.isFinite(data.speed) && data.speed > 0 ? data.speed : 1
@@ -515,11 +527,11 @@ function syncBoard(data, changed, reset) {
 
 makeBoard()
 const panel = connectPanel('board', syncBoard, state => {
-  const route = state.payload?.route
-  const from = route?.split('-')[0]
-  if (state.action_type === 'move_piece' && routes.get(from)?.includes(route)) {
-    selected = from
-    panel.error = route.replace('-', ' → ') + '，请在行动浮条确认'
+  if (state.action_type === 'move_piece' && starts.has(state.payload)) {
+    selected = starts.get(state.payload)
+    panel.error = state.payload
+  } else if (state.action_type === 'move_piece' && state.draft_id && !state.busy) {
+    panel.error = '请先取消底部空白草稿，再从棋盘或棋谱选招。'
   } else if (!state.action_type) selected = undefined
   renderBoard()
   renderInfo()

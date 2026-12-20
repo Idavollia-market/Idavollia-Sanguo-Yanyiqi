@@ -124,22 +124,19 @@ impl Game {
         if self.seat(side).actor_id != actor {
             return Err("当前不由该席位行动");
         }
-        let fields = a.payload.as_object().ok_or("动作载荷应为对象")?;
+        if a.action_type == "move_piece" && !self.voting() {
+            return a
+                .payload
+                .as_str()
+                .and_then(|text| self.pos.resolve_notation(side, text))
+                .map(Command::Move)
+                .ok_or("请从棋盘或行棋指引中选择当前合法的着法");
+        }
+        let fields = a.payload.as_object().ok_or("议和动作载荷应为空对象")?;
         match a.action_type.as_str() {
             "accept_draw" if self.voting() && fields.is_empty() => Ok(Command::AcceptDraw),
             "decline_draw" if self.voting() && fields.is_empty() => Ok(Command::DeclineDraw),
             "offer_draw" if self.can_offer() && fields.is_empty() => Ok(Command::OfferDraw),
-            "move_piece" if !self.voting() && fields.len() == 1 => {
-                let step = fields
-                    .get("route")
-                    .and_then(Value::as_str)
-                    .and_then(|s| Step::parse(s, &self.pos))
-                    .ok_or("请选择棋盘上的起点和落点，例如 A12-C11")?;
-                self.pos
-                    .legal(side, step)
-                    .then_some(Command::Move(step))
-                    .ok_or("这步棋违反兵种走法、吃子限制或将帅安全规则")
-            }
             _ => Err("当前阶段没有此动作，或载荷包含多余字段"),
         }
     }
@@ -241,11 +238,10 @@ impl Game {
             .map(|j| format!("，吃{}", START[j].name))
             .unwrap_or_default();
         self.summary = format!(
-            "{}·{} {} → {}{}。",
+            "{}·{} {}{}。",
             side.name(),
             START[i].name,
-            from.label(),
-            step.to.label(),
+            step.notation(&self.pos),
             take
         );
         events.push(event("piece_moved",Some(&actor),json!({"piece":i,"name":START[i].name,"asset":self.pos.asset(i),

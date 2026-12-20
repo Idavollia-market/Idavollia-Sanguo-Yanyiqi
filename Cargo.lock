@@ -42,7 +42,7 @@ dependencies = [
 
 [[package]]
 name = "sanguo-yanyiqi"
-version = "0.3.5"
+version = "0.3.7"
 dependencies = [
  "plugin-sdk",
  "serde",

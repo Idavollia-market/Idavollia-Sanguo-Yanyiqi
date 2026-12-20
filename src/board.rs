@@ -52,6 +52,14 @@ impl Camp {
         self.axes(p).0
     }
 
+    /// 路名沿用棋盘边框刻度，与观看者旋转棋盘的角度无关。
+    pub fn file(self, p: Point) -> String {
+        match self {
+            Self::Wu | Self::Han => format!("{}", 17 - p.1),
+            Self::Wei | Self::Shu => format!("{}", (b'A' + p.0 as u8) as char),
+        }
+    }
+
     pub fn homeland(self, p: Point) -> bool {
         let (forward, lateral) = self.axes(p);
         (0..=4).contains(&forward) && (4..=12).contains(&lateral)
@@ -120,6 +128,7 @@ impl Point {
         format!("{}{}", (b'A' + self.0 as u8) as char, 17 - self.1)
     }
 
+    #[cfg(test)]
     pub fn parse(s: &str) -> Option<Self> {
         let (&file, rank) = s.as_bytes().split_first()?;
         if !(b'A'..=b'Q').contains(&file)

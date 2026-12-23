@@ -30,6 +30,28 @@ body {
   user-select: none;
 }
 
+html.layout-allocated,
+html.layout-allocated body {
+  height: 100%;
+  overflow: auto;
+}
+
+html.layout-allocated .board-stage {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+html.layout-allocated .tabletop-shell {
+  margin: auto 0;
+}
+
+@media (min-width: 981px) {
+  html.layout-allocated .board-stage:not([data-size="lg"]) #board {
+    width: min(var(--board-cap), calc(100vw - 388px), max(360px, calc(100vh - 44px)));
+  }
+}
+
 svg {
   display: block;
   width: 15px;

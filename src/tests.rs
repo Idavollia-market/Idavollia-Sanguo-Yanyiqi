@@ -380,7 +380,20 @@ fn sandbox_panel_is_the_only_stage_directive_across_seats_and_phases() {
     let mut g = game();
     let assert_layout = |g: &Game, actor, access, actions| {
         let view = g.project(viewer(actor, access));
-        assert_eq!(view.ui_directives, vec![UiDirective::SandboxPanel]);
+        assert_eq!(
+            view.ui_directives,
+            vec![layout(item(StageComponent::SandboxPanel))]
+        );
+        assert_eq!(
+            serde_json::to_value(&view.ui_directives).unwrap(),
+            json!([{
+                "component": "layout",
+                "root": {
+                    "kind": "item",
+                    "content": {"component": "sandbox_panel"}
+                }
+            }])
+        );
         assert_eq!(!view.allowed_actions.is_empty(), actions);
     };
     assert_layout(&g, "p1", ViewerAccess::Player, true);
@@ -484,7 +497,10 @@ fn only_the_acting_seat_gets_routes_and_movement_is_event_scoped() {
         assert_eq!(v.public_state, own.public_state);
         assert_eq!(v.private_state, json!({}));
         assert!(v.allowed_actions.is_empty());
-        assert_eq!(v.ui_directives, vec![UiDirective::SandboxPanel]);
+        assert_eq!(
+            v.ui_directives,
+            vec![layout(item(StageComponent::SandboxPanel))]
+        );
     }
     assert!(
         g.parse("p2", &action("move_piece", json!("马12进11")))

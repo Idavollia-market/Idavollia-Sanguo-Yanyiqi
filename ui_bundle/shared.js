@@ -15,6 +15,7 @@ function sprite(node, asset) {
 
 function connectPanel(panelId, onView, onStatus) {
   let lastHeight = 0
+  let autoHeight = false
   const draft = window.connectDraft((state, message) => {
     session.error = message
     onStatus(state)
@@ -38,6 +39,7 @@ function connectPanel(panelId, onView, onStatus) {
   }
 
   function resize() {
+    if (!autoHeight) return
     const height = Math.ceil($('stage').getBoundingClientRect().height)
     if (!Number.isFinite(height) || height <= 0 || height === lastHeight) return
     lastHeight = height
@@ -46,6 +48,15 @@ function connectPanel(panelId, onView, onStatus) {
 
   window.addEventListener('message', ({ source, data }) => {
     if (source !== parent || !data) return
+    if (data.type === 'layout_mode') {
+      autoHeight = data.height === 'auto'
+      document.documentElement?.classList?.toggle('layout-allocated', !autoHeight)
+      if (autoHeight) {
+        lastHeight = 0
+        resize()
+      }
+      return
+    }
     if (data.type === 'view_sync' && Array.isArray(data.view?.public_state?.pieces)) {
       const prev = session.view, next = data.view
       const rewind = prev && (next.phase_seq < prev.phase_seq || next.public_state.ply < prev.public_state.ply)
@@ -65,6 +76,5 @@ function connectPanel(panelId, onView, onStatus) {
 
   new ResizeObserver(resize).observe($('stage'))
   parent.postMessage({ type: 'ready' }, '*')
-  resize()
   return session
 }

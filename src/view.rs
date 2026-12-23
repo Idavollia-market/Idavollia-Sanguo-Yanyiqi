@@ -105,7 +105,7 @@ impl Game {
             public_state: self.public(),
             private_state: json!({}),
             allowed_actions: actions,
-            ui_directives: vec![layout(item(StageComponent::SandboxPanel))],
+            ui_directives: vec![layout(item(StageComponent::SandboxPanel).height(auto()))],
         }
     }
 

@@ -382,7 +382,7 @@ fn sandbox_panel_is_the_only_stage_directive_across_seats_and_phases() {
         let view = g.project(viewer(actor, access));
         assert_eq!(
             view.ui_directives,
-            vec![layout(item(StageComponent::SandboxPanel))]
+            vec![layout(item(StageComponent::SandboxPanel).height(auto()))]
         );
         assert_eq!(
             serde_json::to_value(&view.ui_directives).unwrap(),
@@ -390,6 +390,7 @@ fn sandbox_panel_is_the_only_stage_directive_across_seats_and_phases() {
                 "component": "layout",
                 "root": {
                     "kind": "item",
+                    "height": "auto",
                     "content": {"component": "sandbox_panel"}
                 }
             }])
@@ -499,7 +500,7 @@ fn only_the_acting_seat_gets_routes_and_movement_is_event_scoped() {
         assert!(v.allowed_actions.is_empty());
         assert_eq!(
             v.ui_directives,
-            vec![layout(item(StageComponent::SandboxPanel))]
+            vec![layout(item(StageComponent::SandboxPanel).height(auto()))]
         );
     }
     assert!(

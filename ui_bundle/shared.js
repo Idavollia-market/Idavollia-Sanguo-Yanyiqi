@@ -38,7 +38,7 @@ function connectPanel(panelId, onView, onStatus) {
   }
 
   function resize() {
-    const height = Math.ceil($('stage').getBoundingClientRect().height)
+    const height = Math.ceil($('stage').getBoundingClientRect().height + document.body.getBoundingClientRect().top)
     if (!Number.isFinite(height) || height <= 0 || height === lastHeight) return
     lastHeight = height
     parent.postMessage({ type: 'resize', height }, '*')

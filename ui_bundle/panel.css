@@ -249,89 +249,17 @@ svg {
   box-shadow: 0 0 0 3px rgba(245, 185, 66, 0.26);
 }
 
-.hud-camps {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
 
-.camp-pill {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-left: 3px solid transparent;
-  background: rgba(10, 18, 15, 0.58);
-  color: var(--text-main);
-  font: inherit;
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease;
-}
 
-.camp-pill[data-camp="wu"] { border-left-color: var(--wu); }
-.camp-pill[data-camp="wei"] { border-left-color: var(--wei); }
-.camp-pill[data-camp="shu"] { border-left-color: var(--shu); }
 
-.camp-pill:hover {
-  background: rgba(28, 48, 41, 0.85);
-  border-color: var(--border-gold);
-}
 
-.camp-pill.active {
-  border-color: rgba(231, 201, 133, 0.65);
-  background: rgba(36, 61, 50, 0.82);
-}
 
-.camp-pill.checked {
-  border-color: rgba(239, 103, 94, 0.78);
-  background: rgba(88, 25, 21, 0.52);
-}
 
-.camp-pill.out {
-  opacity: 0.45;
-}
 
-.camp-pill .sigil.disc {
-  width: 24px;
-  height: 24px;
-}
 
-.camp-pill .camp-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
 
-.camp-pill .camp-tail {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-}
 
-.camp-pill .camp-count {
-  font-variant-numeric: tabular-nums;
-  color: var(--text-sub);
-  font-size: 11px;
-}
 
-.camp-pill .camp-tag {
-  font-size: 10px;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: rgba(228, 86, 73, 0.28);
-  color: #ffb8b0;
-  border: 1px solid rgba(228, 86, 73, 0.48);
-}
 
 .view-card {
   padding: 9px 10px;
@@ -929,31 +857,12 @@ svg {
     justify-content: space-between;
     gap: 8px;
   }
-  .turn-card,
-  .notice-card,
-  .camps-card {
-    padding: 8px 10px;
-  }
+  .wing-card {padding:7px 10px;min-width:0}
+  .turn-card h1 {font-size:17px}
+  .disc.hud-sigil {width:28px;height:28px}
+  .turn-head,.turn-card {gap:6px}
+  .hud-title-group {flex-flow:row wrap;align-items:center;gap:6px}
   .wing-label {
-    display: none;
-  }
-  .camps-card {
-    flex: 1 1 auto;
-  }
-  .hud-camps {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-  .camp-pill {
-    width: auto;
-    grid-template-columns: 20px auto auto;
-    padding: 4px 7px;
-  }
-  .camp-pill .sigil.disc {
-    width: 20px;
-    height: 20px;
-  }
-  .camp-pill .camp-name {
     display: none;
   }
   .tool-btn-gold {
@@ -993,7 +902,7 @@ svg {
 
 @media (max-width: 640px) {
   .wing-left {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0,1fr);
   }
   .council-layer {
     justify-content: center;
@@ -1010,10 +919,45 @@ svg {
   .board-rotor,
   .point .disc,
   .point,
-  .camp-pill,
   .tool-btn,
   .council-drawer {
     transition: none;
     animation: none;
   }
+}
+
+
+#points .attacker { outline: 3px solid #ff8563; border-radius:50%; outline-offset:1px }
+
+@media(min-width:981px) {
+  .board-stage:not([data-size="lg"]) #board {
+    width:min(var(--board-cap), calc(100vw - 388px), max(360px, calc(var(--usable) - 50px)));
+  }
+}
+
+/* 预留宿主两侧悬浮工具区。只滚动下方内容，防止棋子和按钮滑入顶角。 */
+html {
+  --safe: max(64px, calc(52px + env(safe-area-inset-top)));
+  --usable: calc(100dvh - var(--safe));
+  overflow: hidden;
+}
+@media (max-height:460px) {
+  html { --safe: max(48px, calc(36px + env(safe-area-inset-top))) }
+}
+body {
+  margin: var(--safe) 0 0;
+  height: var(--usable);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#council-layer {top:var(--safe)}
+@media (min-width:540px) and (max-height:540px) {
+  .board-stage {padding:6px}
+  .tabletop-shell {grid-template-columns:minmax(0,min(57vw,calc(var(--usable) - 18px))) minmax(210px,33%);gap:6px 10px;align-items:start}
+  .board-frame {grid-area:1/1/3/2;width:100%;padding:0}
+  .wing-left {max-height:calc(var(--usable) - 100px);overflow:auto}
+  .wing-left,.wing-right {display:flex;flex-direction:column;align-items:stretch;gap:4px}
+  .wing-card {padding:6px 9px}
+  .view-card {width:auto}
+  .board-stage #board {width:100%}
 }

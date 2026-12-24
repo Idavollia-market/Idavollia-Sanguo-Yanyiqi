@@ -151,6 +151,16 @@ impl Position {
         })
     }
 
+    /// 列出能攻击主将的公开棋子格位，沿用将军裁决几何。
+    pub fn threats(&self, side: Camp) -> Vec<String> {
+        let Some(king) = self.king(side) else { return Vec::new() };
+        let target = self.occupant(king);
+        self.men.iter().enumerate().filter_map(|(i,m)| {
+            let from = m.at?;
+            (m.owner != Camp::Han && !self.allied(side, m.owner) && self.reaches(i,from,king,target)).then(||from.label())
+        }).collect()
+    }
+
     pub fn checked(&self, side: Camp) -> bool {
         let Some(king) = self.king(side) else {
             return false;

@@ -167,6 +167,7 @@ function renderBoard() {
     const man = pieces.get(at)
     const selectedHere = selected === at
     const movable = !panel.readOnly && routes.has(at)
+    cell.classList.toggle('attacker', panel.view.public_state.countries.some(c => c.attackers?.includes(at)))
     cell.classList.toggle('occupied', !!man)
     cell.classList.toggle('movable', movable)
     cell.classList.toggle('selected', selectedHere)
@@ -215,40 +216,6 @@ function renderHud(view, state, patron) {
   } else {
     chip.hidden = true
   }
-
-  const seatNames = new Map(view.players.map(seat => [seat.actor_id, seat.display_name]))
-  const pills = state.countries.map(c => {
-    const btn = document.createElement('button')
-    btn.type = 'button'
-    btn.className = 'camp-pill' +
-      (!c.live ? ' out' : '') +
-      (c.live && state.turn === c.camp && !state.result ? ' active' : '') +
-      (c.live && c.checked ? ' checked' : '')
-    btn.dataset.camp = c.camp
-    btn.title = '打开三国军情'
-    const sigil = document.createElement('span')
-    sigil.className = 'sigil disc'
-    sprite(sigil, c.camp + '_king')
-    const who = document.createElement('span')
-    who.className = 'camp-name'
-    who.textContent = seatNames.get(c.actor) || c.name
-    const tail = document.createElement('span')
-    tail.className = 'camp-tail'
-    const count = document.createElement('span')
-    count.className = 'camp-count'
-    count.textContent = c.live ? c.strength + '子' : '出局'
-    tail.append(count)
-    if (c.live && c.checked) {
-      const tag = document.createElement('span')
-      tag.className = 'camp-tag'
-      tag.textContent = '将'
-      tail.append(tag)
-    }
-    btn.append(sigil, who, tail)
-    btn.addEventListener('click', () => setCouncilOpen(true))
-    return btn
-  })
-  $('hud-camps').replaceChildren(...pills)
 
   const needsVote = !panel.readOnly && view.allowed_actions.some(a => a.action_type === 'accept_draw' || a.action_type === 'decline_draw')
   $('council-dot').hidden = !needsVote
@@ -382,11 +349,14 @@ function boardNotice(state) {
   if (panel.busy) return '行动处理中…'
   if (state.result) return state.result.summary
   const man = pieces.get(selected)
+  const check = state.countries.filter(c => c.checked).map(c => names[c.camp]+'国被将军 · 来自 '+c.attackers.join('、')).join(' ／ ')
   if (man) {
     const count = routes.get(selected)?.size || 0
     return man.name + ' · ' + kindNames[kinds.indexOf(man.kind)] + ' · ' + selected +
-      (count ? ' — 可选 ' + count + ' 个落点。' : ' — 当前无可用落点。')
+      (count ? ' — 可选 ' + count + ' 个落点。' : panel.readOnly ? ' · 只读观局' : man.owner !== state.turn ? ' · 当前不由该方行棋' :
+        check ? ' · ' + check + '，须先解将' : man.kind === 'cannon' ? ' · 无合法落点，隔一子才可吃子，首着受本土限制' : ' · 无合法落点，请检查边界、占位及走后自将')
   }
+  if (check) return check
   if (panel.allows('move_piece')) return '点选棋子和落点，或从棋谱选招，再在底部确认。'
   if (panel.view.phase === 'draw_vote') {
     if (panel.allows('accept_draw')) return names[state.draw_proposer] + '国提议和棋，请选择同意或继续对弈。'

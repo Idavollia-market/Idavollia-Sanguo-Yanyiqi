@@ -59,7 +59,7 @@ impl Game {
             .map(|c| {
                 let seat = self.seat(c);
                 json!({"camp":c,"actor":seat.actor_id,"name":seat.display_name,
-                "live":self.pos.king(c).is_some(),"checked":self.pos.checked(c),
+                "live":self.pos.king(c).is_some(),"checked":self.pos.checked(c),"attackers":self.pos.threats(c),
                 "strength":self.pos.men.iter().filter(|m|m.owner==c && m.at.is_some()).count()})
             })
             .collect()
@@ -82,7 +82,7 @@ impl Game {
             .map(|l| json!({"from":l.from.label(),"to":l.to.label(),"name":START[l.piece].name}));
         let mut data = json!({"summary":self.summary,"ply":self.ply,"turn":self.acting(),"countries":self.countries(),
             "alive_ids":Camp::PLAYERS.into_iter().filter(|&c|self.pos.king(c).is_some()).map(|c|&self.seat(c).actor_id).collect::<Vec<_>>(),
-            "pieces":men,"alliance":self.pos.alliance,"treaty_used":self.pos.treaty_used,
+            "pieces":men,"record":self.record,"alliance":self.pos.alliance,"treaty_used":self.pos.treaty_used,
             "last":last,"result":self.result,"draw_proposer":self.voting().then_some(self.turn)});
         data.as_object_mut().unwrap().retain(|key, value| {
             !value.is_null() && !(matches!(key.as_str(), "treaty_used") && value == false)
@@ -105,7 +105,14 @@ impl Game {
             public_state: self.public(),
             private_state: json!({}),
             allowed_actions: actions,
-            ui_directives: vec![UiDirective::SandboxPanel],
+            ui_directives: vec![layout(row([
+                item(StageComponent::NamedSandboxPanel { panel_id: "board".into() }).key("board").height(vh(90)).min_width(760).width(fr(3)),
+                row([
+                    item(StageComponent::NamedSandboxPanel { panel_id: "campaign".into() }).key("campaign").width(fr(1)).min_width(252),
+                    item(StageComponent::NamedSandboxPanel { panel_id: "moves".into() }).key("moves").width(fr(1)).min_width(252),
+                ]).collapse(Collapse::Wrap).gap(GapToken::Md)
+                    .key("strategy").width(fr(1)).min_width(252).max_width(340),
+            ]))],
         }
     }
 

@@ -1,0 +1,37 @@
+/* 三国兵力。独立滚动，预留宿主工具栏位置。 */
+:root {color-scheme:dark;--accent:#deb778;--muted:#c1d3c9;background:#101e19;color:#f8edd6;font:14px/1.5 "Microsoft YaHei UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0}
+main{padding:12px 16px 18px;background:radial-gradient(ellipse at 35% 0,#ffffff0c,transparent 68%)}
+header{border-bottom:1px solid color-mix(in srgb,var(--accent) 62%,transparent);padding-bottom:12px}
+h1{font:700 22px/1.55 "STZhongsong",serif;color:var(--accent);margin:2px 0 0;letter-spacing:.08em}
+small{font-size:12px;color:var(--muted);letter-spacing:.09em}
+section{display:grid;gap:4px;padding:12px 2px;border-bottom:1px solid #ffffff24;break-inside:avoid;overflow-wrap:anywhere}
+section.active{background:linear-gradient(90deg,#fff1,transparent);box-shadow:inset 3px 0 var(--accent);padding-left:10px}
+b{display:flex;gap:8px;align-items:center;min-width:0}
+b::before{content:'';width:9px;height:9px;flex:none;border-radius:100%;background:var(--dot,var(--accent))}
+strong{color:var(--accent);font-size:13px;font-variant-numeric:tabular-nums}
+p{color:var(--muted);margin:0;font-size:13px;overflow-wrap:anywhere}
+progress{width:100%;height:7px;accent-color:var(--dot,var(--accent))}
+footer:not(:empty){margin-top:16px}
+footer p{border-bottom:1px solid #ffffff15;padding:7px 0}
+#rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,208px),1fr));column-gap:20px}
+html {
+  --safe: max(64px, calc(52px + env(safe-area-inset-top)));
+  --usable: calc(100dvh - var(--safe));
+  overflow: hidden;
+}
+body {
+  margin: var(--safe) 0 0;
+  height: var(--usable);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+/* 首个沙盒避让舞台工具，后续面板使用宿主的行间距。 */
+html.secondary { --safe: 0px; }
+footer:not(:empty) { margin-top: 0; }
+/* 宽于侧栏上限时，面板已移至主桌下方。 */
+@media (min-width: 341px) {
+  html { --safe: 0px; }
+}

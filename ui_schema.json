@@ -108,7 +108,9 @@
     }
   },
   "components": [
-    { "component": "layout" },
+    {
+      "component": "layout"
+    },
     {
       "component": "sandbox_panel"
     }

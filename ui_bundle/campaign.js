@@ -34,9 +34,27 @@ function render(view) {
       c.checked?'被将军 · 来自 '+c.attackers.join('、'):'',c.live && state.turn===c.camp,colors[c.camp])
   }
 }
-window.addEventListener('message',({source,data})=>{
-  if (source===parent && data?.type==='view_sync' && data.view?.public_state) render(data.view)
-})
 const main = document.querySelector('main')
-new ResizeObserver(()=>parent.postMessage({type:'resize',height:Math.ceil(main.getBoundingClientRect().height + document.body.getBoundingClientRect().top)},'*')).observe(main)
+let autoHeight = false
+let lastHeight = 0
+function resize() {
+  if (!autoHeight) return
+  const height = Math.ceil(main.getBoundingClientRect().height + document.body.getBoundingClientRect().top)
+  if (!Number.isFinite(height) || height <= 0 || height === lastHeight) return
+  lastHeight = height
+  parent.postMessage({type:'resize', height}, '*')
+}
+window.addEventListener('message',({source,data})=>{
+  if (source !== parent || !data) return
+  if (data.type === 'layout_mode') {
+    autoHeight = data.height === 'auto'
+    document.documentElement.classList.toggle('layout-allocated', !autoHeight)
+    lastHeight = 0
+    resize()
+  } else if (data.type === 'view_sync' && data.view?.public_state) {
+    render(data.view)
+    resize()
+  }
+})
+new ResizeObserver(resize).observe(main)
 parent.postMessage({type:'ready'},'*')

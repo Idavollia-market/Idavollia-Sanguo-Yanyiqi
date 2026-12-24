@@ -23,6 +23,8 @@ html {
 }
 body {
   margin: var(--safe) 0 0;
+}
+html.layout-allocated body {
   height: var(--usable);
   overflow: auto;
   scrollbar-width: thin;

@@ -106,10 +106,10 @@ impl Game {
             private_state: json!({}),
             allowed_actions: actions,
             ui_directives: vec![layout(row([
-                item(StageComponent::NamedSandboxPanel { panel_id: "board".into() }).key("board").height(vh(90)).min_width(760).width(fr(3)),
+                item(StageComponent::NamedSandboxPanel { panel_id: "board".into() }).key("board").height(auto()).min_width(760).width(fr(3)),
                 row([
-                    item(StageComponent::NamedSandboxPanel { panel_id: "campaign".into() }).key("campaign").width(fr(1)).min_width(252),
-                    item(StageComponent::NamedSandboxPanel { panel_id: "moves".into() }).key("moves").width(fr(1)).min_width(252),
+                    item(StageComponent::NamedSandboxPanel { panel_id: "campaign".into() }).key("campaign").height(auto()).width(fr(1)).min_width(252),
+                    item(StageComponent::NamedSandboxPanel { panel_id: "moves".into() }).key("moves").height(auto()).width(fr(1)).min_width(252),
                 ]).collapse(Collapse::Wrap).gap(GapToken::Md)
                     .key("strategy").width(fr(1)).min_width(252).max_width(340),
             ]))],

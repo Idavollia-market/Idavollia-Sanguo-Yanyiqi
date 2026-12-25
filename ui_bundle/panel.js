@@ -147,6 +147,16 @@ function submitAction(type, payload) {
   panel.submit(type, payload)
 }
 
+const moveTips = {
+  horse: '马走日，不蹩腿，矩形四角须在棋盘内',
+  cannon: '炮直行，吃子须隔一子，本方首着限本土',
+  rook: '车走直线，不能越子',
+  guard: '士在九宫内斜走一步',
+  elephant: '相在本土斜走两步',
+  king: '主帅在九宫内直走一步，留意对帅',
+  pawn: '兵走一步，本土不可后退',
+  emperor: '汉帝不可移动'
+}
 function inspect(at) {
   if (!panel.view || panel.busy) return
   panel.error = ''
@@ -155,7 +165,12 @@ function inspect(at) {
     return
   }
   scheduler.preempt()
-  selected = selected !== at && pieces.has(at) ? at : undefined
+  if (at !== selected && routes.has(selected) && !pieces.has(at) && panel.allows('move_piece')) {
+    const tip = moveTips[pieces.get(selected)?.kind] || '请检查走法与边界'
+    panel.error = at + ' 不可落子 · ' + tip + '，走后须确保主帅安全。请点亮起的落点。'
+  } else {
+    selected = selected !== at && pieces.has(at) ? at : undefined
+  }
   renderBoard()
   renderInfo()
 }
@@ -353,8 +368,8 @@ function boardNotice(state) {
   if (man) {
     const count = routes.get(selected)?.size || 0
     return man.name + ' · ' + kindNames[kinds.indexOf(man.kind)] + ' · ' + selected +
-      (count ? ' — 可选 ' + count + ' 个落点。' : panel.readOnly ? ' · 只读观局' : man.owner !== state.turn ? ' · 当前不由该方行棋' :
-        check ? ' · ' + check + '，须先解将' : man.kind === 'cannon' ? ' · 无合法落点，隔一子才可吃子，首着受本土限制' : ' · 无合法落点，请检查边界、占位及走后自将')
+      (count ? ' · 可选 ' + count + ' 处 · ' + (moveTips[man.kind] || '请点亮起的落点') : panel.readOnly ? ' · 只读观局' : man.owner !== state.turn ? ' · 当前不由该方行棋' :
+        state.countries.some(c => c.checked && c.camp === man.owner) ? ' · 本方须先解将' : ' · 无合法落点 · ' + (moveTips[man.kind] || '请检查边界、占位及走后自将'))
   }
   if (check) return check
   if (panel.allows('move_piece')) return '点选棋子和落点，或从棋谱选招，再在底部确认。'
@@ -462,7 +477,10 @@ window.addEventListener('keydown', event => {
 
 function syncBoard(data, changed, reset) {
   if (reset) scheduler.resetHistory()
-  if (changed) scheduler.preempt()
+  if (changed) {
+    scheduler.preempt()
+    panel.error = ''
+  }
   const view = panel.view
   const state = view.public_state
   const mySeat = state.countries.find(c => c.actor === view.viewer_id)

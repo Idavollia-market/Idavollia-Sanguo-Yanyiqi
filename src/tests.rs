@@ -320,6 +320,12 @@ fn checkmate_recruits_instead_of_removing_and_ends_a_duel() {
     assert!(g.result.is_none());
     assert!(g.pos.king(Shu).is_some());
     play(&mut duel, "G5", "H5");
+    for (actor, access) in [("p1", ViewerAccess::Player), ("p2", ViewerAccess::Player),
+                            ("observer", ViewerAccess::Spectator)] {
+        let view = duel.project(viewer(actor, access));
+        assert!(view.allowed_actions.is_empty());
+        assert_eq!(view.public_state["result"]["winner_ids"], json!(["p1"]));
+    }
     let result = duel.result.unwrap();
     assert_eq!(result.winner_ids, vec!["p1"]);
     assert_eq!(result.reason, "last_king");

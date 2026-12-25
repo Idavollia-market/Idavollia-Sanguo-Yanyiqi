@@ -380,21 +380,14 @@ fn sandbox_panel_is_the_only_stage_directive_across_seats_and_phases() {
     let mut g = game();
     let assert_layout = |g: &Game, actor, access, actions| {
         let view = g.project(viewer(actor, access));
-        assert_eq!(
-            view.ui_directives,
-            vec![layout(item(StageComponent::SandboxPanel).height(auto()))]
-        );
-        assert_eq!(
-            serde_json::to_value(&view.ui_directives).unwrap(),
-            json!([{
-                "component": "layout",
-                "root": {
-                    "kind": "item",
-                    "height": "auto",
-                    "content": {"component": "sandbox_panel"}
-                }
-            }])
-        );
+        assert_eq!(view.ui_directives, vec![layout(row([
+                item(StageComponent::NamedSandboxPanel { panel_id: "board".into() }).key("board").height(auto()).min_width(760).width(fr(3)),
+                row([
+                    item(StageComponent::NamedSandboxPanel { panel_id: "campaign".into() }).key("campaign").height(auto()).width(fr(1)).min_width(252),
+                    item(StageComponent::NamedSandboxPanel { panel_id: "moves".into() }).key("moves").height(auto()).width(fr(1)).min_width(252),
+                ]).collapse(Collapse::Wrap).gap(GapToken::Md)
+                    .key("strategy").width(fr(1)).min_width(252).max_width(340),
+            ]))]);
         assert_eq!(!view.allowed_actions.is_empty(), actions);
     };
     assert_layout(&g, "p1", ViewerAccess::Player, true);
@@ -498,10 +491,14 @@ fn only_the_acting_seat_gets_routes_and_movement_is_event_scoped() {
         assert_eq!(v.public_state, own.public_state);
         assert_eq!(v.private_state, json!({}));
         assert!(v.allowed_actions.is_empty());
-        assert_eq!(
-            v.ui_directives,
-            vec![layout(item(StageComponent::SandboxPanel).height(auto()))]
-        );
+        assert_eq!(v.ui_directives, vec![layout(row([
+                item(StageComponent::NamedSandboxPanel { panel_id: "board".into() }).key("board").height(auto()).min_width(760).width(fr(3)),
+                row([
+                    item(StageComponent::NamedSandboxPanel { panel_id: "campaign".into() }).key("campaign").height(auto()).width(fr(1)).min_width(252),
+                    item(StageComponent::NamedSandboxPanel { panel_id: "moves".into() }).key("moves").height(auto()).width(fr(1)).min_width(252),
+                ]).collapse(Collapse::Wrap).gap(GapToken::Md)
+                    .key("strategy").width(fr(1)).min_width(252).max_width(340),
+            ]))]);
     }
     assert!(
         g.parse("p2", &action("move_piece", json!("马12进11")))
@@ -553,4 +550,24 @@ fn fallback_sequence_replays_to_the_same_terminal_state() {
     }
     assert!(left.result.is_some());
     assert_eq!(encode(&left).unwrap(), encode(&right).unwrap());
+}
+
+#[test]
+fn public_notation_follows_the_played_move() {
+    let mut g = game();
+    let step = g.pos.moves(g.turn)[0];
+    let name = step.notation(&g.pos);
+    g.apply(Command::Move(step));
+    let v = g.project(viewer("p1",ViewerAccess::Spectator));
+    let wire = serde_json::to_value(v.ui_directives).unwrap();
+    let board = &wire[0]["root"]["children"][0];
+    assert_eq!(board["content"]["panel_id"], "board");
+    assert_eq!(board["height"], "auto");
+    let side = &wire[0]["root"]["children"][1]["children"];
+    assert_eq!(side[0]["height"], "auto");
+    assert_eq!(side[1]["height"], "auto");
+    assert_eq!(side[0]["content"]["panel_id"], "campaign");
+    assert_eq!(side[1]["content"]["panel_id"], "moves");
+    assert!(v.public_state["record"][0].as_str().unwrap().contains(&name));
+    assert!(v.allowed_actions.is_empty());
 }

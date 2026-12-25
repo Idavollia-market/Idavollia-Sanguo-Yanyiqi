@@ -41,6 +41,9 @@ pub(super) struct Game {
     offer: Option<Offer>,
     declined: bool,
     pub last: Option<LastMove>,
+    /// 最近十二手的公开棋谱，复盘切换时随状态恢复。
+    #[serde(default)]
+    pub record: Vec<String>,
     pub summary: String,
     pub result: Option<VictoryResult>,
 }
@@ -76,6 +79,7 @@ impl Game {
             offer: None,
             declined: false,
             last: None,
+            record: Vec::new(),
             summary: "吴国执绿先行。".into(),
             result: None,
         }
@@ -246,6 +250,8 @@ impl Game {
         );
         events.push(event("piece_moved",Some(&actor),json!({"piece":i,"name":START[i].name,"asset":self.pos.asset(i),
             "from":from.label(),"to":step.to.label(),"captured":captured.map(|j|START[j].name),"summary":self.summary})));
+        if self.record.len() >= 12 { self.record.remove(0); }
+        self.record.push(self.summary.clone());
         self.pos.advance(step);
         self.declined = false;
         if !used && self.pos.treaty_used {

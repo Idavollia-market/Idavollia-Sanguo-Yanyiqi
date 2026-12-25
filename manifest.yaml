@@ -28,6 +28,9 @@ permissions:
   filesystem_scope: "plugin_assets_ro"
 ui:
   sandbox_bundle:
-    entry: ui_bundle/index.html
+    panels:
+      moves: { entry: ui_bundle/moves.html }
+      campaign: { entry: ui_bundle/campaign.html }
+      board: { entry: ui_bundle/index.html }
 integrity:
   content_sha256: null
